@@ -1,0 +1,304 @@
+import React, { useState } from 'react';
+import { useData } from '../../context/DataContext';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { OrderStatus } from '../../types';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  ShieldAlert,
+  Save,
+  AlertTriangle,
+  FileText,
+  CreditCard,
+  Smartphone,
+  DollarSign,
+  RefreshCcw,
+} from 'lucide-react';
+
+interface Props {
+  orderId: string;
+  onNavigate: (path: string) => void;
+}
+
+export const AdminOrderDetailsPage: React.FC<Props> = ({ orderId, onNavigate }) => {
+  const { orders, updateOrderStatus, updateOrderNotes, checkDuplicateTransactionId } = useData();
+
+  const order = orders.find((o) => o.id === orderId || o.order_number === orderId);
+
+  const [adminNotes, setAdminNotes] = useState(order?.admin_notes || '');
+  const [userVisibleNotes, setUserVisibleNotes] = useState(order?.user_visible_notes || '');
+  const [notesSaved, setNotesSaved] = useState(false);
+  const [rejectReasonModal, setRejectReasonModal] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
+
+  if (!order) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 py-16 text-center space-y-4">
+        <h2 className="text-2xl font-bold text-white">Order Not Found</h2>
+        <button onClick={() => onNavigate('/admin/orders')} className="px-6 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">
+          Back to Admin Orders
+        </button>
+      </div>
+    );
+  }
+
+  const isDuplicateTrx = order.transaction_id ? checkDuplicateTransactionId(order.transaction_id) : false;
+
+  const handleStatusChange = async (newStatus: OrderStatus) => {
+    await updateOrderStatus(order.id, newStatus, userVisibleNotes, adminNotes, rejectionReason);
+  };
+
+  const handleSaveNotes = async () => {
+    await updateOrderNotes(order.id, adminNotes, userVisibleNotes);
+    setNotesSaved(true);
+    setTimeout(() => setNotesSaved(false), 2500);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto space-y-8">
+        
+        {/* Navigation */}
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => onNavigate('/admin/orders')}
+            className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Orders List
+          </button>
+
+          <span className="px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-bold border border-indigo-500/20">
+            Admin Management
+          </span>
+        </div>
+
+        {/* Top Header */}
+        <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6 shadow-2xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+            <div>
+              <span className="text-[10px] font-mono text-slate-500 uppercase">Managing Order</span>
+              <h1 className="text-2xl font-extrabold text-white font-mono">{order.order_number}</h1>
+              <p className="text-xs text-slate-400 mt-1">
+                Customer Email: <span className="text-white font-semibold">{order.user_email}</span>
+              </p>
+            </div>
+
+            <div className="text-left sm:text-right space-y-1">
+              <span className="text-xs text-slate-400 block font-semibold">Current Status</span>
+              <StatusBadge status={order.order_status} size="lg" />
+            </div>
+          </div>
+
+          {/* Quick Action Buttons for Status Flow */}
+          <div className="space-y-3">
+            <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
+              Workflow Status Actions
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => handleStatusChange('Payment Verified')}
+                className="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 font-bold text-xs"
+              >
+                ✓ Verify bKash Payment
+              </button>
+
+              <button
+                onClick={() => handleStatusChange('Processing')}
+                className="px-4 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 font-bold text-xs"
+              >
+                ⚙️ Mark Processing
+              </button>
+
+              <button
+                onClick={() => handleStatusChange('Approved')}
+                className="px-4 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 font-bold text-xs"
+              >
+                👍 Approve Funding
+              </button>
+
+              <button
+                onClick={() => handleStatusChange('Successful')}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg"
+              >
+                🎉 Complete Order (Successful)
+              </button>
+
+              <button
+                onClick={() => setRejectReasonModal(true)}
+                className="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 text-rose-400 font-bold text-xs"
+              >
+                ❌ Reject Order
+              </button>
+
+              <button
+                onClick={() => handleStatusChange('Refunded')}
+                className="px-4 py-2 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/30 text-amber-300 font-bold text-xs"
+              >
+                ↩️ Process Refund
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Verification & Payment Review Box */}
+        <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
+          <h3 className="font-bold text-base text-white flex items-center gap-2">
+            <Smartphone className="w-4 h-4 text-rose-400" /> Manual bKash Payment Verification
+          </h3>
+
+          {isDuplicateTrx && (
+            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2 font-semibold">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+              <span>Duplicate Transaction ID Alert: This TrxID appears on multiple orders! Verify carefully.</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-300">
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">Expected BDT Amount</span>
+              <span className="text-lg font-black text-emerald-400">৳{order.total_bdt} BDT</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">bKash TrxID</span>
+              <span className="text-lg font-mono font-black text-rose-400">{order.transaction_id || 'N/A'}</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">Sender Phone</span>
+              <span className="text-sm font-mono font-bold text-white">{order.sender_bash_number || 'N/A'}</span>
+            </div>
+          </div>
+
+          {order.screenshot_url && (
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+              <span className="text-xs font-bold text-white block">Submitted Screenshot Proof:</span>
+              <a
+                href={order.screenshot_url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-blue-400 underline font-mono break-all"
+              >
+                {order.screenshot_url}
+              </a>
+            </div>
+          )}
+        </div>
+
+        {/* Card Details Box */}
+        <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
+          <h3 className="font-bold text-base text-white flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-blue-400" /> Card Product Funding Request
+          </h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-300">
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">Card Network</span>
+              <span className="text-sm font-bold text-white uppercase">{order.card_type}</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">Cardholder Name</span>
+              <span className="text-sm font-bold text-white">{order.cardholder_name}</span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">Masked Card Number</span>
+              <span className="text-sm font-mono font-bold text-white">{order.masked_card_identifier}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Admin Notes Section */}
+        <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-base text-white flex items-center gap-2">
+              <FileText className="w-4 h-4 text-indigo-400" /> Operational Admin Notes
+            </h3>
+
+            {notesSaved && (
+              <span className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Notes Saved!
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                User-Visible Admin Note (Shown to Customer)
+              </label>
+              <textarea
+                rows={3}
+                placeholder="e.g. bKash payment verified. USD funding in progress."
+                value={userVisibleNotes}
+                onChange={(e) => setUserVisibleNotes(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-white text-xs focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Private Admin Internal Note (Admin Team Only)
+              </label>
+              <textarea
+                rows={3}
+                placeholder="e.g. Trx verified via bKash statement at 14:22 PM."
+                value={adminNotes}
+                onChange={(e) => setAdminNotes(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-white text-xs focus:outline-none focus:border-indigo-500 font-mono"
+              />
+            </div>
+          </div>
+
+          <button
+            onClick={handleSaveNotes}
+            className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-2 shadow"
+          >
+            <Save className="w-4 h-4" /> Save Admin Notes
+          </button>
+        </div>
+
+        {/* Rejection Modal */}
+        {rejectReasonModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full space-y-4">
+              <h3 className="font-bold text-lg text-white">Reject Order Request</h3>
+              <p className="text-xs text-slate-400">Specify the reason for rejection (e.g. Invalid bKash TrxID, Payment amount mismatch).</p>
+
+              <textarea
+                rows={3}
+                required
+                placeholder="Rejection reason..."
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-white text-xs focus:outline-none focus:border-rose-500"
+              />
+
+              <div className="flex justify-end gap-2">
+                <button
+                  onClick={() => setRejectReasonModal(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    handleStatusChange('Rejected');
+                    setRejectReasonModal(false);
+                  }}
+                  className="px-5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold"
+                >
+                  Confirm Rejection
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+};

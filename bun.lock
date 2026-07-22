@@ -1,0 +1,223 @@
+import React from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { useData } from '../../context/DataContext';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import {
+  CreditCard,
+  DollarSign,
+  TrendingUp,
+  Clock,
+  ShieldAlert,
+  Users,
+  Settings,
+  ArrowRight,
+  Eye,
+  CheckCircle2,
+  FileText,
+  Smartphone,
+} from 'lucide-react';
+
+interface Props {
+  onNavigate: (path: string) => void;
+}
+
+export const AdminDashboardPage: React.FC<Props> = ({ onNavigate }) => {
+  const { user } = useAuth();
+  const { orders, exchangeRate, bkashSetting } = useData();
+
+  const totalOrders = orders.length;
+  const pendingVerification = orders.filter((o) => o.order_status === 'Payment Verification').length;
+  const processingCount = orders.filter((o) => ['Payment Verified', 'Processing'].includes(o.order_status)).length;
+  const completedCount = orders.filter((o) => ['Approved', 'Successful'].includes(o.order_status)).length;
+
+  const totalUsdFunded = orders
+    .filter((o) => ['Approved', 'Successful'].includes(o.order_status))
+    .reduce((sum, o) => sum + o.usd_amount, 0);
+
+  const totalBdtRevenue = orders
+    .filter((o) => ['Approved', 'Successful'].includes(o.order_status))
+    .reduce((sum, o) => sum + o.total_bdt, 0);
+
+  const recentOrders = orders.slice(0, 5);
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-8">
+        
+        {/* Admin Header */}
+        <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-indigo-950 via-slate-900 to-slate-900 border border-indigo-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-300 text-xs font-semibold border border-indigo-500/20">
+              <ShieldAlert className="w-3.5 h-3.5 text-indigo-400" /> Admin Control Center
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
+              DollarFlow Super Admin Panel
+            </h1>
+            <p className="text-slate-300 text-xs sm:text-sm">
+              Logged in as <span className="font-bold text-indigo-400">{user?.email}</span> ({user?.role})
+            </p>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => onNavigate('/admin/orders')}
+              className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg flex items-center gap-2"
+            >
+              <span>Manage Orders ({pendingVerification} Pending)</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Top Metric Grid */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+            <div className="flex items-center justify-between text-amber-400">
+              <span className="text-xs font-semibold">Pending Verification</span>
+              <Clock className="w-4 h-4 text-amber-400" />
+            </div>
+            <div className="text-2xl font-black text-amber-400">{pendingVerification}</div>
+            <div className="text-[11px] text-slate-400">Requires bKash TrxID check</div>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+            <div className="flex items-center justify-between text-blue-400">
+              <span className="text-xs font-semibold">Total USD Funded</span>
+              <DollarSign className="w-4 h-4 text-blue-400" />
+            </div>
+            <div className="text-2xl font-black text-white">${totalUsdFunded} USD</div>
+            <div className="text-[11px] text-slate-400">{completedCount} approved orders</div>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+            <div className="flex items-center justify-between text-emerald-400">
+              <span className="text-xs font-semibold">Total Volume BDT</span>
+              <TrendingUp className="w-4 h-4 text-emerald-400" />
+            </div>
+            <div className="text-2xl font-black text-emerald-400">৳{totalBdtRevenue.toLocaleString()} BDT</div>
+            <div className="text-[11px] text-slate-400">Processed through bKash</div>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+            <div className="flex items-center justify-between text-slate-400">
+              <span className="text-xs font-semibold">Active Exchange Rate</span>
+              <Settings className="w-4 h-4 text-slate-400" />
+            </div>
+            <div className="text-2xl font-black text-white">৳{exchangeRate.usd_to_bdt}</div>
+            <div className="text-[11px] text-slate-400">1 USD = ৳{exchangeRate.usd_to_bdt} BDT</div>
+          </div>
+        </div>
+
+        {/* Quick Config Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                <Smartphone className="w-4 h-4 text-rose-400" /> bKash Setting
+              </h3>
+              <button
+                onClick={() => onNavigate('/admin/payment-settings')}
+                className="text-xs text-blue-400 font-bold hover:underline"
+              >
+                Edit
+              </button>
+            </div>
+            <div className="font-mono text-lg font-bold text-rose-400">{bkashSetting.account_number}</div>
+            <p className="text-[11px] text-slate-400">Official Send Money Personal bKash Number displayed to users.</p>
+          </div>
+
+          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-blue-400" /> Exchange Rate
+              </h3>
+              <button
+                onClick={() => onNavigate('/admin/rates')}
+                className="text-xs text-blue-400 font-bold hover:underline"
+              >
+                Manage
+              </button>
+            </div>
+            <div className="font-bold text-lg text-white">1 USD = ৳{exchangeRate.usd_to_bdt} BDT</div>
+            <p className="text-[11px] text-slate-400">Fee: ৳{exchangeRate.service_fee_fixed} BDT + {exchangeRate.service_fee_percent}%</p>
+          </div>
+
+          <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                <Users className="w-4 h-4 text-indigo-400" /> Super Admin
+              </h3>
+              <button
+                onClick={() => onNavigate('/admin/users')}
+                className="text-xs text-blue-400 font-bold hover:underline"
+              >
+                Users
+              </button>
+            </div>
+            <div className="font-bold text-sm text-indigo-300 truncate">irfandeveloperbd@gmail.com</div>
+            <p className="text-[11px] text-slate-400">Designated platform super admin with auto-role trigger.</p>
+          </div>
+        </div>
+
+        {/* Recent Admin Orders */}
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-bold text-lg text-white">Recent Orders Needing Action</h3>
+              <p className="text-xs text-slate-400">Verify payments, process card reloads, and approve requests</p>
+            </div>
+
+            <button
+              onClick={() => onNavigate('/admin/orders')}
+              className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1"
+            >
+              <span>Manage All ({totalOrders})</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase">
+                  <th className="py-3.5 px-3">Order ID</th>
+                  <th className="py-3.5 px-3">User Email</th>
+                  <th className="py-3.5 px-3">Card</th>
+                  <th className="py-3.5 px-3">USD Amount</th>
+                  <th className="py-3.5 px-3">TrxID</th>
+                  <th className="py-3.5 px-3">Status</th>
+                  <th className="py-3.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {recentOrders.map((o) => (
+                  <tr key={o.id} className="hover:bg-slate-800/50 transition-colors">
+                    <td className="py-3.5 px-3 font-mono font-bold text-white">{o.order_number}</td>
+                    <td className="py-3.5 px-3 text-slate-300 font-medium">{o.user_email}</td>
+                    <td className="py-3.5 px-3 uppercase text-slate-400">
+                      {o.card_type} ({o.masked_card_identifier})
+                    </td>
+                    <td className="py-3.5 px-3 font-bold text-emerald-400">${o.usd_amount}</td>
+                    <td className="py-3.5 px-3 font-mono text-rose-400 font-bold">{o.transaction_id || '-'}</td>
+                    <td className="py-3.5 px-3">
+                      <StatusBadge status={o.order_status} size="sm" />
+                    </td>
+                    <td className="py-3.5 px-3 text-right">
+                      <button
+                        onClick={() => onNavigate(`/admin/orders/${o.id}`)}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] flex items-center gap-1 ml-auto"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Review
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+};

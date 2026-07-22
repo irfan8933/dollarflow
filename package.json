@@ -1,0 +1,134 @@
+import React, { useState } from 'react';
+import { useData } from '../../context/DataContext';
+import { TrendingUp, Save, CheckCircle2 } from 'lucide-react';
+
+interface Props {
+  onNavigate: (path: string) => void;
+}
+
+export const AdminRatesPage: React.FC<Props> = ({ onNavigate }) => {
+  const { exchangeRate, updateExchangeRate } = useData();
+
+  const [usdBdt, setUsdBdt] = useState(exchangeRate.usd_to_bdt);
+  const [fixedFee, setFixedFee] = useState(exchangeRate.service_fee_fixed);
+  const [percentFee, setPercentFee] = useState(exchangeRate.service_fee_percent);
+  const [minUsd, setMinUsd] = useState(exchangeRate.min_usd);
+  const [maxUsd, setMaxUsd] = useState(exchangeRate.max_usd);
+  const [saved, setSaved] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await updateExchangeRate({
+      usd_to_bdt: usdBdt,
+      service_fee_fixed: fixedFee,
+      service_fee_percent: percentFee,
+      min_usd: minUsd,
+      max_usd: maxUsd,
+    });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-2xl mx-auto space-y-8">
+        
+        <div>
+          <h1 className="text-2xl font-extrabold text-white flex items-center gap-2">
+            <TrendingUp className="w-6 h-6 text-blue-400" /> Dynamic Exchange Rate Management
+          </h1>
+          <p className="text-xs text-slate-400">Configure real-time USD/BDT rate and processing fee structures.</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-8 rounded-3xl bg-slate-900 border border-slate-800 space-y-6">
+          
+          {saved && (
+            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2 font-semibold">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Exchange rate updated across platform!</span>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
+              USD to BDT Exchange Rate (1 USD = BDT)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              required
+              value={usdBdt}
+              onChange={(e) => setUsdBdt(parseFloat(e.target.value) || 0)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 px-4 text-white text-lg font-bold focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Fixed Service Fee (BDT)
+              </label>
+              <input
+                type="number"
+                required
+                value={fixedFee}
+                onChange={(e) => setFixedFee(parseFloat(e.target.value) || 0)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-3.5 text-white text-sm focus:outline-none focus:border-blue-500 font-semibold"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Percentage Service Fee (%)
+              </label>
+              <input
+                type="number"
+                step="0.1"
+                required
+                value={percentFee}
+                onChange={(e) => setPercentFee(parseFloat(e.target.value) || 0)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-3.5 text-white text-sm focus:outline-none focus:border-blue-500 font-semibold"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Minimum USD Order ($)
+              </label>
+              <input
+                type="number"
+                required
+                value={minUsd}
+                onChange={(e) => setMinUsd(parseFloat(e.target.value) || 1)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-3.5 text-white text-sm focus:outline-none focus:border-blue-500 font-semibold"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Maximum USD Order ($)
+              </label>
+              <input
+                type="number"
+                required
+                value={maxUsd}
+                onChange={(e) => setMaxUsd(parseFloat(e.target.value) || 100)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2.5 px-3.5 text-white text-sm focus:outline-none focus:border-blue-500 font-semibold"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2"
+          >
+            <Save className="w-4 h-4" /> Save Rate Settings
+          </button>
+        </form>
+
+      </div>
+    </div>
+  );
+};

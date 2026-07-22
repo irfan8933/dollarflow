@@ -1,0 +1,156 @@
+import React, { useState } from 'react';
+import { useData } from '../../context/DataContext';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { OrderStatus } from '../../types';
+import { Search, Filter, Eye, AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
+
+interface Props {
+  onNavigate: (path: string) => void;
+}
+
+export const AdminOrdersPage: React.FC<Props> = ({ onNavigate }) => {
+  const { orders, checkDuplicateTransactionId } = useData();
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [cardFilter, setCardFilter] = useState<string>('ALL');
+
+  const filteredOrders = orders.filter((o) => {
+    const term = searchTerm.toLowerCase();
+    const matchesSearch =
+      o.order_number.toLowerCase().includes(term) ||
+      o.user_email.toLowerCase().includes(term) ||
+      (o.transaction_id && o.transaction_id.toLowerCase().includes(term)) ||
+      (o.sender_bash_number && o.sender_bash_number.includes(term));
+
+    const matchesStatus = statusFilter === 'ALL' || o.order_status === statusFilter;
+    const matchesCard = cardFilter === 'ALL' || o.card_type === cardFilter;
+
+    return matchesSearch && matchesStatus && matchesCard;
+  });
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-900">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-semibold mb-2">
+              <ShieldAlert className="w-3.5 h-3.5" /> Admin Order Operations
+            </div>
+            <h1 className="text-2xl font-extrabold text-white">All USD Card Funding Orders</h1>
+            <p className="text-xs text-slate-400">Review, verify bKash payments, update order statuses, and add notes.</p>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search Order ID, Email, Phone, TrxID..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl py-2 pl-9 pr-3 text-xs text-white focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="Payment Verification">Payment Verification (Needs Review)</option>
+            <option value="Payment Verified">Payment Verified</option>
+            <option value="Processing">Processing</option>
+            <option value="Approved">Approved</option>
+            <option value="Successful">Successful</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Refunded">Refunded</option>
+          </select>
+
+          <select
+            value={cardFilter}
+            onChange={(e) => setCardFilter(e.target.value)}
+            className="bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 text-xs text-white focus:outline-none focus:border-indigo-500"
+          >
+            <option value="ALL">All Card Networks</option>
+            <option value="visa">Visa Prepaid</option>
+            <option value="mastercard">Mastercard Prepaid</option>
+          </select>
+        </div>
+
+        {/* Table */}
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 overflow-x-auto">
+          {filteredOrders.length === 0 ? (
+            <div className="py-12 text-center text-slate-500 text-xs">
+              No orders found matching search criteria.
+            </div>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase">
+                  <th className="py-3.5 px-3">Order ID</th>
+                  <th className="py-3.5 px-3">Customer</th>
+                  <th className="py-3.5 px-3">Card Info</th>
+                  <th className="py-3.5 px-3">USD</th>
+                  <th className="py-3.5 px-3">Total BDT</th>
+                  <th className="py-3.5 px-3">bKash TrxID</th>
+                  <th className="py-3.5 px-3">Status</th>
+                  <th className="py-3.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {filteredOrders.map((o) => {
+                  const isDup = o.transaction_id ? checkDuplicateTransactionId(o.transaction_id) : false;
+
+                  return (
+                    <tr key={o.id} className="hover:bg-slate-800/50 transition-colors">
+                      <td className="py-3.5 px-3 font-mono font-bold text-white">{o.order_number}</td>
+                      <td className="py-3.5 px-3">
+                        <div className="font-semibold text-white">{o.cardholder_name || 'N/A'}</div>
+                        <div className="text-[11px] text-slate-400">{o.user_email}</div>
+                      </td>
+                      <td className="py-3.5 px-3 uppercase text-slate-300 font-mono">
+                        {o.card_type} • {o.masked_card_identifier}
+                      </td>
+                      <td className="py-3.5 px-3 font-bold text-emerald-400">${o.usd_amount}</td>
+                      <td className="py-3.5 px-3 text-slate-300">৳{o.total_bdt}</td>
+                      <td className="py-3.5 px-3 font-mono">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-rose-400">{o.transaction_id || 'N/A'}</span>
+                          {isDup && (
+                            <span title="Duplicate TrxID Detected!" className="p-1 rounded bg-amber-500/10 text-amber-400">
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-slate-500">Sender: {o.sender_bash_number || 'N/A'}</div>
+                      </td>
+                      <td className="py-3.5 px-3">
+                        <StatusBadge status={o.order_status} size="sm" />
+                      </td>
+                      <td className="py-3.5 px-3 text-right">
+                        <button
+                          onClick={() => onNavigate(`/admin/orders/${o.id}`)}
+                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] flex items-center gap-1 ml-auto shadow"
+                        >
+                          <Eye className="w-3.5 h-3.5" /> Manage
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+      </div>
+    </div>
+  );
+};
